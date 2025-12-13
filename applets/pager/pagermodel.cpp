@@ -47,6 +47,7 @@ public:
 
     bool showOnlyCurrentScreen = false;
     QRect screenGeometry;
+    QScreen *screen;
     QRect virtualGeometry;
 
     WindowTasksModel *tasksModel = nullptr;
@@ -323,6 +324,15 @@ void PagerModel::setScreenGeometry(const QRect &geometry)
     if (d->screenGeometry != geometry) {
         d->screenGeometry = geometry;
 
+        for (const auto screens = qGuiApp->screens(); auto screen : screens) {
+            const QRect screenGeometry = screen->geometry();
+
+            if (screenGeometry == geometry) {
+                d->screen = screen;
+                break;
+            }
+        }
+
         if (d->showOnlyCurrentScreen) {
             Q_EMIT pagerItemSizeChanged();
 
@@ -336,7 +346,8 @@ void PagerModel::setScreenGeometry(const QRect &geometry)
 int PagerModel::currentPage() const
 {
     if (d->pagerType == VirtualDesktops) {
-        return d->virtualDesktopInfo->desktopIds().indexOf(d->virtualDesktopInfo->currentDesktop());
+        QVariant desktopId = d->screen ? d->virtualDesktopInfo->currentDesktopByScreenName(d->screen->name()) : d->virtualDesktopInfo->currentDesktop();
+        return d->virtualDesktopInfo->desktopIds().indexOf(desktopId);
     } else {
         return d->activityInfo->runningActivities().indexOf(d->activityInfo->currentActivity());
     }

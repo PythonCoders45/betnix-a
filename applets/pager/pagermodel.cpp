@@ -139,7 +139,11 @@ void PagerModel::Private::refreshDataSource()
         QObject::disconnect(activityNamesConn);
 
         QObject::disconnect(activityInfo, &ActivityInfo::currentActivityChanged, q, &PagerModel::currentPageChanged);
-        QObject::connect(virtualDesktopInfo, &VirtualDesktopInfo::currentDesktopChanged, q, &PagerModel::currentPageChanged, Qt::UniqueConnection);
+        QObject::connect(virtualDesktopInfo,
+                         &VirtualDesktopInfo::currentDesktopForScreenChanged,
+                         q,
+                         &PagerModel::slotCurrentDesktopForScreenChanged,
+                         Qt::UniqueConnection);
     } else {
         QObject::disconnect(activityNumberConn);
         activityNumberConn = QObject::connect(activityInfo, &ActivityInfo::numberOfRunningActivitiesChanged, q, [this]() {
@@ -155,7 +159,7 @@ void PagerModel::Private::refreshDataSource()
         QObject::disconnect(virtualDesktopNamesConn);
         QObject::disconnect(virtualDesktopPositionsConn);
 
-        QObject::disconnect(virtualDesktopInfo, &VirtualDesktopInfo::currentDesktopChanged, q, &PagerModel::currentPageChanged);
+        QObject::disconnect(virtualDesktopInfo, &VirtualDesktopInfo::currentDesktopForScreenChanged, q, &PagerModel::slotCurrentDesktopForScreenChanged);
         QObject::connect(activityInfo, &ActivityInfo::currentActivityChanged, q, &PagerModel::currentPageChanged, Qt::UniqueConnection);
     }
 
@@ -621,6 +625,13 @@ void PagerModel::computePagerItemSize()
     if (d->virtualGeometry != wholeScreen) {
         d->virtualGeometry = wholeScreen;
         Q_EMIT pagerItemSizeChanged();
+    }
+}
+
+void PagerModel::slotCurrentDesktopForScreenChanged(const QString &screenName)
+{
+    if (!d->screen || d->screen->name() == screenName) {
+        Q_EMIT currentPageChanged();
     }
 }
 

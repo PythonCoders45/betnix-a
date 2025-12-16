@@ -106,6 +106,7 @@ Q_SIGNALS:
 
 private Q_SLOTS:
     void computePagerItemSize();
+    void slotCurrentDesktopForScreenChanged(const QString &screenName);
 
 private:
     class Private;

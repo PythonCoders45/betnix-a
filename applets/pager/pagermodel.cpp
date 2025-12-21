@@ -60,6 +60,7 @@ public:
     QMetaObject::Connection virtualDesktopNumberConn;
     QMetaObject::Connection virtualDesktopNamesConn;
     QMetaObject::Connection virtualDesktopPositionsConn;
+    QMetaObject::Connection virtualDesktopCurrentConn;
 
     QList<WindowModel *> windowModels;
 
@@ -139,11 +140,12 @@ void PagerModel::Private::refreshDataSource()
         QObject::disconnect(activityNamesConn);
 
         QObject::disconnect(activityInfo, &ActivityInfo::currentActivityChanged, q, &PagerModel::currentPageChanged);
-        QObject::connect(virtualDesktopInfo,
-                         &VirtualDesktopInfo::currentDesktopForScreenChanged,
-                         q,
-                         &PagerModel::slotCurrentDesktopForScreenChanged,
-                         Qt::UniqueConnection);
+        QObject::disconnect(virtualDesktopCurrentConn);
+        virtualDesktopCurrentConn = QObject::connect(virtualDesktopInfo,
+                                                     &VirtualDesktopInfo::currentDesktopForScreenChanged,
+                                                     q,
+                                                     &PagerModel::slotCurrentDesktopForScreenChanged,
+                                                     Qt::UniqueConnection);
     } else {
         QObject::disconnect(activityNumberConn);
         activityNumberConn = QObject::connect(activityInfo, &ActivityInfo::numberOfRunningActivitiesChanged, q, [this]() {
@@ -158,8 +160,8 @@ void PagerModel::Private::refreshDataSource()
         QObject::disconnect(virtualDesktopNumberConn);
         QObject::disconnect(virtualDesktopNamesConn);
         QObject::disconnect(virtualDesktopPositionsConn);
+        QObject::disconnect(virtualDesktopCurrentConn);
 
-        QObject::disconnect(virtualDesktopInfo, &VirtualDesktopInfo::currentDesktopForScreenChanged, q, &PagerModel::slotCurrentDesktopForScreenChanged);
         QObject::connect(activityInfo, &ActivityInfo::currentActivityChanged, q, &PagerModel::currentPageChanged, Qt::UniqueConnection);
     }
 
@@ -266,6 +268,7 @@ void PagerModel::setEnabled(bool enabled)
         disconnect(d->virtualDesktopNumberConn);
         disconnect(d->virtualDesktopNamesConn);
         disconnect(d->virtualDesktopPositionsConn);
+        disconnect(d->virtualDesktopCurrentConn);
 
         qDeleteAll(d->windowModels);
         d->windowModels.clear();

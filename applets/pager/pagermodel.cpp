@@ -20,6 +20,7 @@
 #include <QDBusPendingCall>
 #include <QGuiApplication>
 #include <QMetaEnum>
+#include <QPointer>
 #include <QScreen>
 #include <QUuid>
 
@@ -47,7 +48,7 @@ public:
 
     bool showOnlyCurrentScreen = false;
     QRect screenGeometry;
-    QScreen *screen;
+    QPointer<QScreen> screen;
     QRect virtualGeometry;
 
     WindowTasksModel *tasksModel = nullptr;

@@ -259,6 +259,16 @@ void PagerModel::setEnabled(bool enabled)
 {
     if (enabled && !d->enabled) {
         refresh();
+
+        for (const auto screens = qGuiApp->screens(); auto screen : screens) {
+            const QRect screenGeometry = screen->geometry();
+
+            if (screenGeometry == d->screenGeometry) {
+                d->screen = screen;
+                break;
+            }
+        }
+
         d->enabled = true;
         Q_EMIT enabledChanged();
     } else if (!enabled && d->enabled) {

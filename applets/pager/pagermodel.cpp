@@ -258,8 +258,8 @@ bool PagerModel::enabled() const
 void PagerModel::setEnabled(bool enabled)
 {
     if (enabled && !d->enabled) {
-        refresh();
         refreshScreen();
+        refresh();
 
         d->enabled = true;
         Q_EMIT enabledChanged();
@@ -334,11 +334,10 @@ void PagerModel::setScreenGeometry(const QRect &geometry)
     if (d->screenGeometry != geometry) {
         d->screenGeometry = geometry;
         refreshScreen();
+        refresh();
 
         if (d->showOnlyCurrentScreen) {
             Q_EMIT pagerItemSizeChanged();
-
-            refresh();
         }
 
         Q_EMIT showOnlyCurrentScreenChanged();
@@ -635,6 +634,8 @@ void PagerModel::slotCurrentDesktopForScreenChanged(const QString &screenName)
 
 void PagerModel::refreshScreen()
 {
+    d->screen = nullptr;
+
     for (const auto screens = qGuiApp->screens(); auto screen : screens) {
         const QRect screenGeometry = screen->geometry();
 

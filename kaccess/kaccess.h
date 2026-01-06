@@ -56,8 +56,8 @@ private Q_SLOTS:
 
     void notifyChanges();
     void applyChanges();
-    void yesClicked();
-    void noClicked();
+    void handleDialogSelection();
+    void deactivateClicked();
     void dialogClosed();
     void toggleScreenReader();
 

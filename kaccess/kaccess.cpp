@@ -594,19 +594,25 @@ void KAccessApp::createDialogContents()
         showModeLabel->setBuddy(showModeCombobox);
         showModeCombobox->insertItem(0, i18n("Change Settings Without Asking"));
         showModeCombobox->insertItem(1, i18n("Show This Confirmation Dialog"));
-        showModeCombobox->insertItem(2, i18n("Deactivate All AccessX Features & Gestures"));
         showModeCombobox->setCurrentIndex(1);
         topLayout->addLayout(lay);
 
-        auto buttons = new QDialogButtonBox(QDialogButtonBox::Yes | QDialogButtonBox::No, dialog);
+        auto buttons = new QDialogButtonBox(dialog);
+        buttons->addButton(i18n("Apply Setting"), QDialogButtonBox::AcceptRole);
+        buttons->addButton(i18n("Save Configuration"), QDialogButtonBox::RejectRole);
+        QPushButton *deactivateBtn = buttons->addButton(i18n("Deactivate"), QDialogButtonBox::DestructiveRole);
+
 
         topLayout->addWidget(buttons);
         dialog->setLayout(topLayout);
 
         connect(buttons, &QDialogButtonBox::accepted, dialog, &QDialog::accept);
         connect(buttons, &QDialogButtonBox::rejected, dialog, &QDialog::reject);
-        connect(dialog, &QDialog::accepted, this, &KAccessApp::yesClicked);
-        connect(dialog, &QDialog::rejected, this, &KAccessApp::noClicked);
+        connect(deactivateBtn, &QPushButton::clicked, dialog, [dialog](){
+            dialog->done(2); // 2 = Custom Code for Deactivate
+        });
+        connect(dialog, &QDialog::accepted, this, &KAccessApp::handleDialogSelection(true));
+        connect(dialog, &QDialog::rejected, this, &KAccessApp::handleDialogSelection(false));
     }
 }
 
@@ -845,62 +851,42 @@ void KAccessApp::applyChanges()
     config.sync();
 }
 
-void KAccessApp::yesClicked()
-{
+// Selection handler
+void KAccessApp::handleDialogSelection(bool flag){
     if (dialog)
         dialog->deleteLater();
     dialog = nullptr;
+    if (!flag) requestedFeatures = features;
 
     KConfigGroup config(KSharedConfig::openConfig(), QStringLiteral("Keyboard"));
     switch (showModeCombobox->currentIndex()) {
-    case 0:
-        config.writeEntry("Gestures", true);
-        config.writeEntry("GestureConfirmation", false);
-        break;
-    default:
-        config.writeEntry("Gestures", true);
-        config.writeEntry("GestureConfirmation", true);
-        break;
-    case 2:
-        requestedFeatures = 0;
-        config.writeEntry("Gestures", false);
-        config.writeEntry("GestureConfirmation", true);
-    }
-    config.sync();
-
-    if (features != requestedFeatures) {
-        notifyChanges();
-        applyChanges();
-    }
-    readSettings();
-}
-
-void KAccessApp::noClicked()
-{
-    if (dialog)
-        dialog->deleteLater();
-    dialog = nullptr;
-    requestedFeatures = features;
-
-    KConfigGroup config(KSharedConfig::openConfig(), QStringLiteral("Keyboard"));
-    switch (showModeCombobox->currentIndex()) {
-    case 0:
-        config.writeEntry("Gestures", true);
-        config.writeEntry("GestureConfirmation", false);
-        break;
-    default:
-        config.writeEntry("Gestures", true);
-        config.writeEntry("GestureConfirmation", true);
-        break;
-    case 2:
-        requestedFeatures = 0;
-        config.writeEntry("Gestures", false);
-        config.writeEntry("GestureConfirmation", true);
+        case 0:
+            config.writeEntry("Gestures", true);
+            config.writeEntry("GestureConfirmation", false);
+            break;
+        default:
+            config.writeEntry("Gestures", true);
+            config.writeEntry("GestureConfirmation", true);
     }
     config.sync();
 
     if (features != requestedFeatures)
         applyChanges();
+    readSettings();
+}
+
+// Deactivate button
+void KAccessApp::deactivateClicked(){
+    if (dialog)
+        dialog->hide();
+        dialog->deleteLater();
+    dialog = nullptr;
+    KConfigGroup config(KSharedConfig::openConfig(), QStringLiteral("Keyboard"));
+    config.writeEntry("Gestures", false);
+    config.writeEntry("GestureConfirmation", true);
+    requestedFeatures = 0;
+    config.sync();
+    applyChanges();
     readSettings();
 }
 

@@ -21,6 +21,7 @@
 #include <QLoggingCategory>
 #include <QPainter>
 #include <QProcess>
+#include <QPushButton>
 #include <QScreen>
 #include <QStyle>
 #include <QTimer>
@@ -608,11 +609,14 @@ void KAccessApp::createDialogContents()
 
         connect(buttons, &QDialogButtonBox::accepted, dialog, &QDialog::accept);
         connect(buttons, &QDialogButtonBox::rejected, dialog, &QDialog::reject);
-        connect(deactivateBtn, &QPushButton::clicked, dialog, [dialog](){
-            dialog->done(2); // 2 = Custom Code for Deactivate
+        connect(deactivateBtn, &QPushButton::clicked, dialog, [this](){dialog->done(2)});
+        connect(dialog, &QDialog::accepted, this, &KAccessApp::yesClicked);
+        connect(dialog, &QDialog::rejected, this, &KAccessApp::noClicked);
+        connect(dialog, &QDialog::finished, this, [this](int result){
+            if (result == 2) {
+                deactivateClicked();
+            }
         });
-        connect(dialog, &QDialog::accepted, this, &KAccessApp::handleDialogSelection(true));
-        connect(dialog, &QDialog::rejected, this, &KAccessApp::handleDialogSelection(false));
     }
 }
 
@@ -851,6 +855,14 @@ void KAccessApp::applyChanges()
     config.sync();
 }
 
+void KAccessApp::yesClicked(){
+    handleDialogSelection(true);
+}
+
+void KAccessApp::noClicked(){
+    handleDialogSelection(false);
+}
+
 // Selection handler
 void KAccessApp::handleDialogSelection(bool flag){
     if (dialog)
@@ -878,7 +890,6 @@ void KAccessApp::handleDialogSelection(bool flag){
 // Deactivate button
 void KAccessApp::deactivateClicked(){
     if (dialog)
-        dialog->hide();
         dialog->deleteLater();
     dialog = nullptr;
     KConfigGroup config(KSharedConfig::openConfig(), QStringLiteral("Keyboard"));

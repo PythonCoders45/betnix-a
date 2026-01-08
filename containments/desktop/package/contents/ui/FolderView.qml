@@ -164,6 +164,10 @@ FocusScope {
         function onSelectionDone() {
             main.generateDragImage();
         }
+
+        function onDirChanged(){
+            Plasmoid.configuration.enabledAllowExpandCheckBox=gridView.actualItemCount()>=gridView.visibleCapacity();
+        }
     }
 
     Connections {
@@ -1010,6 +1014,90 @@ FocusScope {
                     }
                 }
 
+                function actualItemCount() {
+                    try {
+                        let total = 0;
+                        let limit = gridView.count || 0;
+                        for (let i = 0; i < limit; ++i) {
+                            if (typeof positioner.isBlank === "function") {
+                                if (!positioner.isBlank(i)) {
+                                    total++;
+                                }
+                            } else {
+                                let it = gridView.itemAtIndex(i);
+                                if (it && !it.blank) total++;
+                            }
+                        }
+                        return total;
+                    } catch (e) {
+                        return 0;
+                    }
+                }
+
+                function visibleCapacity() {
+                    try {
+                        let cw = Number(gridView.cellWidth) || 0;
+                        let ch = Number(gridView.cellHeight) || 0;
+                        let w = Number(gridView.width) || 0;
+                        let h = Number(gridView.height) || 0;
+                        if (cw <= 0 || ch <= 0) return 0;
+                        let cols = Math.floor(w / cw);
+                        let rows = Math.floor(h / ch);
+                        let cap = Math.max(0, cols * rows);
+                        return cap;
+                    } catch (e) {
+                        return 0;
+                    }
+                }
+
+                function relocateExtraItems() {
+                    if (Plasmoid.configuration.allowExpand)
+                        return;
+
+                    if (!positioner.enabled)
+                        return;
+
+                    let rows = (gridView.flow === GridView.FlowLeftToRight);
+                    let axis = rows ? gridView.width : gridView.height;
+                    let step = rows ? gridView.cellWidth : gridView.cellHeight;
+                    let perStripe = Math.floor(axis / step);
+
+                    let maxCols = Math.floor(gridView.width / gridView.cellWidth);
+                    let maxRows = Math.floor(gridView.height / gridView.cellHeight);
+                    let maxVisible = maxCols * maxRows;
+
+                    let moves = [];
+                    let totalMoved = 0;
+                    for (let i = maxVisible; i < gridView.count; ++i) {
+                        let freePos = -1;
+                        for (let j = 0; j < maxVisible; ++j) {
+                            if (positioner.isBlank(j)) {
+                                freePos = j;
+                                break;
+                            }
+                        }
+                        if (freePos === -1) {
+                            freePos = 0;
+                        }
+                        let from = i;
+                        let to = freePos;
+                        if (from !== to) {
+                            moves.push(from);
+                            moves.push(to);
+                            totalMoved++;
+                        }
+                    }
+
+                    if (moves.length) {
+                        gridView.currentIndex = positioner.move(moves);
+                        gridView.forceLayout();
+                        let originalModel = gridView.model;
+                        gridView.model = null;
+                        gridView.model = originalModel;
+                        gridView.positionViewAtBeginning();
+                    }
+                }
+
                 Behavior on contentX { id: smoothX; enabled: false; SmoothedAnimation { velocity: 700 } }
                 Behavior on contentY { id: smoothY; enabled: false; SmoothedAnimation { velocity: 700 } }
 
@@ -1225,6 +1313,11 @@ FocusScope {
                     function onUrlChanged() {
                         main.history = [];
                         main.historyChanged();
+                        Plasmoid.configuration.enabledAllowExpandCheckBox=gridView.actualItemCount()>=gridView.visibleCapacity();
+                    }
+
+                    function onAllowExpandChanged(){
+                        gridView.relocateExtraItems();
                     }
                 }
             }
@@ -1259,6 +1352,7 @@ FocusScope {
             applet: Plasmoid
 
             onListingCompleted: {
+                Plasmoid.configuration.enabledAllowExpandCheckBox=gridView.actualItemCount()>=gridView.visibleCapacity();
                 if (!gridView.model && root.expanded) {
                     gridView.model = positioner;
                     gridView.currentIndex = isPopup ? 0 : -1;
@@ -1277,6 +1371,9 @@ FocusScope {
                 const rows = (gridView.flow === GridView.FlowLeftToRight);
                 const dropPos = gridView.mapToItem(gridView.contentItem, x, y);
                 const leftEdge = Math.min(gridView.contentX, gridView.originX);
+                const maxCols = Math.floor(gridView.width / gridView.cellWidth);
+                const maxRows = Math.floor(gridView.height / gridView.cellHeight);
+                const maxVisible = maxCols * maxRows;
 
                 let moves = []
                 let itemX = -1;
@@ -1327,6 +1424,10 @@ FocusScope {
                         if (to < 0) {
                             return;
                         }
+                    }
+
+                    if(!Plasmoid.configuration.allowExpand&&to>=(maxVisible-1)){
+                        continue;
                     }
 
                     if (from !== to) {

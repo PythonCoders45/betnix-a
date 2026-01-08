@@ -40,6 +40,7 @@ KCM.SimpleKCM {
     property alias cfg_iconSize: iconSize.value
     property alias cfg_labelWidth: labelWidth.currentIndex
     property alias cfg_textLines: textLines.value
+    property alias cfg_allowExpand: allowExpand.checked
 
     readonly property bool lockedByKiosk: !KAuthorized.authorize("editable_desktop_icons")
 
@@ -352,6 +353,22 @@ KCM.SimpleKCM {
                     "previewPlugins": configIcons.cfg_previewPlugins,
                 }, Qt.Asynchronous);
                 component.destroy();
+            }
+        }
+
+        CheckBox {
+            id: allowExpand
+
+            Kirigami.FormData.label: i18n("Scrollbars desktop:")
+            text: i18n("Allow desktop to expand beyond screen (scrollbars)")
+
+            enabled: !plasmoid.configuration.enabledAllowExpandCheckBox
+
+            Binding {
+                target: allowExpand
+                property: "checked"
+                value: true
+                when: !allowExpand.enabled
             }
         }
     }

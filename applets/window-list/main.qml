@@ -70,7 +70,7 @@ PlasmoidItem {
         sortMode: Plasmoid.configuration.sortingStrategy
         groupMode: TaskManager.TasksModel.GroupDisabled
 
-        filterByPerScreenVirtualDesktop: Plasmoid.configuration.showOnlyCurrentDesktop
+        filterByCurrentVirtualDesktop: Plasmoid.configuration.showOnlyCurrentDesktop
         filterByScreen: Plasmoid.configuration.showOnlyCurrentScreen
         filterByActivity: Plasmoid.configuration.showOnlyCurrentActivity
         filterNotMinimized: Plasmoid.configuration.showOnlyMinimized

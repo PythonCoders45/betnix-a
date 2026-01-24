@@ -102,7 +102,7 @@ Item {
 
     TaskManager.TasksModel {
         id: visibleWindowsModel
-        filterByPerScreenVirtualDesktop: true
+        filterByCurrentVirtualDesktop: true
         filterByActivity: true
         filterByScreen: false
         filterByRegion: TaskManager.RegionFilterMode.Intersect

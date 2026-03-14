@@ -505,7 +505,13 @@ void PagerModel::changePage(int page)
         }
     } else {
         if (d->pagerType == VirtualDesktops) {
-            d->virtualDesktopInfo->requestActivate(d->virtualDesktopInfo->desktopIds().at(page));
+            QVariant desktopId = d->virtualDesktopInfo->desktopIds().at(page);
+
+            if (d->screen) {
+                d->virtualDesktopInfo->requestActivateOnScreen(desktopId, d->screen->name());
+            } else {
+                d->virtualDesktopInfo->requestActivate(desktopId);
+            }
         } else {
             const QStringList &runningActivities = d->activityInfo->runningActivities();
             if (page < runningActivities.length()) {

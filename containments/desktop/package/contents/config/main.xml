@@ -135,5 +135,13 @@
       <label>Show hidden files.</label>
       <default>false</default>
     </entry>
+    <entry name="allowExpand" type="Bool">
+      <label>Allow desktop to expand beyond screen (scrollbars).</label>
+      <default>true</default>
+    </entry>
+    <entry name="enabledAllowExpandCheckBox" type="Bool">
+      <label>Permission to disable desktop stretching</label>
+      <default>true</default>
+    </entry>
   </group>
 </kcfg>

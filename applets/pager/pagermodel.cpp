@@ -20,7 +20,6 @@
 #include <QDBusPendingCall>
 #include <QGuiApplication>
 #include <QMetaEnum>
-#include <QPointer>
 #include <QScreen>
 #include <QUuid>
 
@@ -48,7 +47,7 @@ public:
 
     bool showOnlyCurrentScreen = false;
     QRect screenGeometry;
-    QPointer<QScreen> screen;
+    QString screenName;
     QRect virtualGeometry;
 
     WindowTasksModel *tasksModel = nullptr;
@@ -258,9 +257,7 @@ bool PagerModel::enabled() const
 void PagerModel::setEnabled(bool enabled)
 {
     if (enabled && !d->enabled) {
-        refreshScreen();
         refresh();
-
         d->enabled = true;
         Q_EMIT enabledChanged();
     } else if (!enabled && d->enabled) {
@@ -333,7 +330,25 @@ void PagerModel::setScreenGeometry(const QRect &geometry)
 {
     if (d->screenGeometry != geometry) {
         d->screenGeometry = geometry;
-        refreshScreen();
+        refresh();
+
+        if (d->showOnlyCurrentScreen) {
+            Q_EMIT pagerItemSizeChanged();
+        }
+
+        Q_EMIT showOnlyCurrentScreenChanged();
+    }
+}
+
+QString PagerModel::screenName() const
+{
+    return d->screenName;
+}
+
+void PagerModel::setScreenName(const QString &screenName)
+{
+    if (d->screenName != screenName) {
+        d->screenName = screenName;
         refresh();
 
         if (d->showOnlyCurrentScreen) {
@@ -347,7 +362,8 @@ void PagerModel::setScreenGeometry(const QRect &geometry)
 int PagerModel::currentPage() const
 {
     if (d->pagerType == VirtualDesktops) {
-        QVariant desktopId = d->screen ? d->virtualDesktopInfo->currentDesktopByScreenName(d->screen->name()) : d->virtualDesktopInfo->currentDesktop();
+        QVariant desktopId =
+            !d->screenName.isEmpty() ? d->virtualDesktopInfo->currentDesktopByScreenName(d->screenName) : d->virtualDesktopInfo->currentDesktop();
         return d->virtualDesktopInfo->desktopIds().indexOf(desktopId);
     } else {
         return d->activityInfo->runningActivities().indexOf(d->activityInfo->currentActivity());
@@ -507,8 +523,8 @@ void PagerModel::changePage(int page)
         if (d->pagerType == VirtualDesktops) {
             QVariant desktopId = d->virtualDesktopInfo->desktopIds().at(page);
 
-            if (d->screen) {
-                d->virtualDesktopInfo->requestActivateOnScreen(desktopId, d->screen->name());
+            if (!d->screenName.isEmpty()) {
+                d->virtualDesktopInfo->requestActivateOnScreen(desktopId, d->screenName);
             } else {
                 d->virtualDesktopInfo->requestActivate(desktopId);
             }
@@ -633,22 +649,8 @@ void PagerModel::computePagerItemSize()
 
 void PagerModel::slotCurrentDesktopForScreenChanged(const QString &screenName)
 {
-    if (!d->screen || d->screen->name() == screenName) {
+    if (d->screenName.isEmpty() || d->screenName == screenName) {
         Q_EMIT currentPageChanged();
-    }
-}
-
-void PagerModel::refreshScreen()
-{
-    d->screen = nullptr;
-
-    for (const auto screens = qGuiApp->screens(); auto screen : screens) {
-        const QRect screenGeometry = screen->geometry();
-
-        if (screenGeometry == d->screenGeometry) {
-            d->screen = screen;
-            break;
-        }
     }
 }
 

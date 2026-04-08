@@ -100,7 +100,7 @@ PlasmaComponents3.ScrollView {
         KSvg.FrameSvgItem {
             id: sideBar
 
-            property bool onTopPanel: Plasmoid.location === PlasmaCore.Types.TopEdge
+            readonly property bool onTopPanel: Plasmoid.location === PlasmaCore.Types.TopEdge
 
             visible: (root.globalFavorites.count + root.systemFavorites.count) > 0
 
@@ -139,6 +139,61 @@ PlasmaComponents3.ScrollView {
                 target.forceActiveFocus(Qt.TabFocusReason)
             }
             KeyNavigation.right: rootList
+
+            component RepositionDropArea: DropArea {
+                id: repositionDropArea
+                z: 10
+                implicitHeight: Kirigami.Units.iconSizes.medium + Kirigami.Units.largeSpacing * 2
+                implicitWidth: sideBar.implicitWidth - Kirigami.Units.smallSpacing * 2
+                //keys: ["sidebar-move"]
+                Rectangle {
+                    anchors.fill: parent
+                    color: repositionDropArea.containsDrag ? Kirigami.Theme.positiveBackgroundColor : Kirigami.Theme.neutralBackgroundColor
+                }
+                Kirigami.Icon {
+                    anchors.centerIn: parent
+                    implicitHeight: Kirigami.Units.iconSizes.medium
+                    implicitWidth: Kirigami.Units.iconSizes.medium
+                    source: "exchange-positions-symbolic"
+                }
+            }
+
+            RepositionDropArea {
+                id: topDropArea
+                visible: separatorWrapper.Drag.active || topTransition.running
+                anchors {
+                    bottom: parent.top
+                    horizontalCenter: parent.horizontalCenter
+                }
+                onDropped: {
+                    Plasmoid.configuration.favoritesSidebarTopCategory = (bottomCategoryItemProxy.target === favoriteSystemActions) ? 2 : 1
+                    Plasmoid.configuration.writeConfig()
+                }
+                states: [
+                    State {
+                      name: "hidden"
+                      when: !separatorWrapper.Drag.active
+                      AnchorChanges  {
+                          target: topDropArea
+                          anchors.bottom: parent.top
+                          anchors.top: undefined
+                        }
+                    },
+                    State {
+                        name: "visible"
+                        when: separatorWrapper.Drag.active
+                        AnchorChanges {
+                            target: topDropArea
+                            anchors.bottom: undefined
+                            anchors.top: parent.top
+                        }
+                    }
+                ]
+                transitions: Transition {
+                    id: topTransition
+                    AnchorAnimation { duration: Kirigami.Units.shortDuration }
+                }
+            }
 
             PlasmaComponents3.ScrollView {
                 id: sideBarScrollView
@@ -179,31 +234,78 @@ PlasmaComponents3.ScrollView {
                     Keys.onRightPressed: event => sideBar.handleLeftRightArrow(event)
 
                     LayoutItemProxy {
-                        target: sideBar.onTopPanel ? favoriteSystemActions : favoriteApps
+                        id: topCategoryItemProxy
+                        target: (Plasmoid.configuration.favoritesSidebarTopCategory === 0 && sideBar.onTopPanel) || Plasmoid.configuration.favoritesSidebarTopCategory === 2 ? favoriteSystemActions : favoriteApps
                     }
-                    KSvg.SvgItem {
-                        id: sidebarSeparator
-
-                        Layout.fillWidth: true
-                        Layout.leftMargin: Kirigami.Units.smallSpacing
-                        Layout.rightMargin: Layout.leftMargin
+                    RepositionDropArea {
+                        implicitWidth: Kirigami.Units.iconSizes.medium + Kirigami.Units.smallSpacing * 2
                         Layout.alignment: Qt.AlignHCenter
+                        visible: (separatorWrapper.Drag.active && sidebarSpacer.Layout.fillHeight)
+                        onDropped: {
+                            Plasmoid.configuration.favoritesSidebarBottomAlignment = 1
+                            Plasmoid.configuration.writeConfig()
+                        }
+                    }
+                    Item {
+                        id: sidebarSpacer
+                        Layout.fillHeight: (Plasmoid.configuration.favoritesSidebarBottomAlignment == 0 &&!sideBar.onTopPanel) || Plasmoid.configuration.favoritesSidebarBottomAlignment == 2
+                    }
+                    Item {
+                        id: separatorWrapper
+                        implicitHeight: sidebarSeparator.implicitHeight + 2 * Kirigami.Units.smallSpacing
+                        Layout.fillWidth: true
+                        Layout.topMargin: -1 * Kirigami.Units.smallSpacing
+                        Layout.bottomMargin: -1 * Kirigami.Units.smallSpacing
 
-                        visible: (favoriteApps.model && favoriteApps.model.count
+                        Drag.dragType: Drag.Automatic
+                        //Drag.keys: ["sidebar-move"]
+
+                        KSvg.SvgItem {
+                            id: sidebarSeparator
+
+                            anchors {
+                                verticalCenter: parent.verticalCenter
+                                left: parent.left
+                                right: parent.right
+                                leftMargin: Kirigami.Units.smallSpacing
+                                rightMargin: Kirigami.Units.smallSpacing
+                            }
+
+                            visible: (favoriteApps.model && favoriteApps.model.count
                             && favoriteSystemActions.model && favoriteSystemActions.model.count)
 
-                        imagePath: "widgets/line"
-                        elementId: "horizontal-line"
+                            imagePath: "widgets/line"
+                            elementId: "horizontal-line"
+
+                        }
+                        HoverHandler {
+                            cursorShape: Qt.DragMoveCursor
+                        }
+                        DragHandler {
+                            id: sideBarDragHandler
+                            target: null
+                            cursorShape: Qt.DragMoveCursor
+                            onActiveChanged: if (active) {
+                                bottomCategoryItemProxy.target.grabToImage(function(result) {
+                                    separatorWrapper.Drag.imageSource = result.url
+                                    separatorWrapper.Drag.active = true // using a binding can cause loop warnings when unexpanding
+
+                                }, Qt.size(bottomCategoryItemProxy.target.implicitWidth,bottomCategoryItemProxy.target.implicitHeight))
+                            } else {
+                                separatorWrapper.Drag.active = false // using a binding can cause loop warnings when unexpanding
+                            }
+                        }
                     }
                     LayoutItemProxy {
-                        target: sideBar.onTopPanel ? favoriteApps : favoriteSystemActions
+                        id: bottomCategoryItemProxy
+                        target: (Plasmoid.configuration.favoritesSidebarTopCategory === 0 && sideBar.onTopPanel) || Plasmoid.configuration.favoritesSidebarTopCategory === 2 ? favoriteApps : favoriteSystemActions
+                        Layout.fillHeight: !sidebarSpacer.Layout.fillHeight
                         Layout.bottomMargin: sideBar.margins.bottom
                     }
 
                     SideBarSection {
                         id: favoriteApps
 
-                        Layout.fillHeight: true
                         Layout.alignment: Qt.AlignHCenter
 
                         KeyNavigation.up: favoriteSystemActions.bottomSideBarItem
@@ -231,6 +333,42 @@ PlasmaComponents3.ScrollView {
                         onInteractionConcluded: root.interactionConcluded()
                         KeyNavigation.up: favoriteApps.bottomSideBarItem
                         KeyNavigation.down: favoriteApps
+                    }
+                }
+                RepositionDropArea {
+                    id: bottomDropArea
+                    visible: (separatorWrapper.Drag.active && !sidebarSpacer.Layout.fillHeight) || bottomTransition.running
+                    anchors {
+                        top: parent.bottom
+                        horizontalCenter: parent.horizontalCenter
+                    }
+                    onDropped: {
+                        Plasmoid.configuration.favoritesSidebarBottomAlignment = 2
+                        Plasmoid.configuration.writeConfig()
+                    }
+                    states: [
+                        State {
+                            name: "hidden"
+                            when: !separatorWrapper.Drag.active
+                            AnchorChanges  {
+                                target: bottomDropArea
+                                anchors.top: parent.bottom
+                                anchors.bottom: undefined
+                            }
+                        },
+                        State {
+                            name: "visible"
+                            when: separatorWrapper.Drag.active
+                            AnchorChanges {
+                                target: bottomDropArea
+                                anchors.top: undefined
+                                anchors.bottom: parent.bottom
+                            }
+                        }
+                    ]
+                    transitions: Transition {
+                        id: bottomTransition
+                        AnchorAnimation { duration: Kirigami.Units.shortDuration }
                     }
                 }
             }
@@ -269,10 +407,6 @@ PlasmaComponents3.ScrollView {
                 }
                 currentIndex = -1
                 root.focusSideBar()
-            }
-
-            Component.onCompleted: {
-                rootList.exited.connect(root.reset);
             }
         }
 
@@ -500,7 +634,8 @@ PlasmaComponents3.ScrollView {
     MouseArea {
         id: hoverBlock  // don't hover-activate until mouse is moved to not interfere with keyboard use
         anchors.fill: parent
-        hoverEnabled: true
+        hoverEnabled: enabled
+        cursorShape: undefined
         propagateComposedEvents: true // clicking should still work if hovering is blocked
 
         property bool mouseMoved: false

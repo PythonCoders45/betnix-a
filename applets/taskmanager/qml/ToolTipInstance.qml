@@ -319,7 +319,6 @@ ColumnLayout {
                 && !albumArtImage.visible
                 && KWindowSystem.isPlatformWayland
                 && root.index !== -1
-            asynchronous: true
             //In a loader since we might not have PipeWire available yet (WITH_PIPEWIRE could be undefined in plasma-workspace/libtaskmanager/declarative/taskmanagerplugin.cpp)
             source: "PipeWireThumbnail.qml"
         }

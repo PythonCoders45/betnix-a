@@ -61,7 +61,7 @@ Loader {
     LayoutMirroring.childrenInherit: true
 
     active: !blockingUpdates && rootIndex !== undefined && ((parentTask && parentTask.containsMouse) || Window.visibility !== Window.Hidden)
-    asynchronous: true
+    asynchronous: false
 
     sourceComponent: isGroup ? groupToolTip : singleTooltip
 

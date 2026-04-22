@@ -157,7 +157,11 @@ PlasmaComponents3.ScrollView {
             PlasmaComponents3.ScrollView {
                 id: sideBarScrollView
 
-                anchors.fill: parent
+                anchors {
+                    fill: parent
+                    topMargin: sideBar.margins.top
+                    bottomMargin: sideBar.margins.bottom
+                }
 
                 PlasmaComponents3.ScrollBar.horizontal.policy: PlasmaComponents3.ScrollBar.AlwaysOff
                 PlasmaComponents3.ScrollBar.vertical.visible: sideBarScrollView.contentHeight > Math.round(Screen.height * 0.9)
@@ -179,11 +183,9 @@ PlasmaComponents3.ScrollView {
 
                 ColumnLayout {
                     id: sideBarLayout
-                    height: Math.max(implicitHeight, sideBarScrollView.height - anchors.topMargin - anchors.bottomMargin)
-                    anchors.top: parent.top
+                    height: Math.max(implicitHeight, sideBarScrollView.height - sideBarScrollView.anchors.topMargin - sideBarScrollView.anchors.bottomMargin)
                     anchors.left: parent.left
                     anchors.right: parent.right
-                    anchors.topMargin: sideBar.margins.top
                     anchors.leftMargin: sideBar.margins.left
                     anchors.rightMargin: sideBar.margins.right
 
@@ -212,7 +214,6 @@ PlasmaComponents3.ScrollView {
                     }
                     LayoutItemProxy {
                         target: sideBar.onTopPanel ? favoriteApps : favoriteSystemActions
-                        Layout.bottomMargin: sideBar.margins.bottom
                     }
 
                     SideBarSection {

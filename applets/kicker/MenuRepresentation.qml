@@ -256,7 +256,7 @@ PlasmaComponents3.ScrollView {
         ItemListView {
             id: rootList
 
-            Layout.alignment: Qt.AlignTop
+            Layout.alignment: Plasmoid.location === PlasmaCore.Types.BottomEdge ? Qt.AlignBottom : Qt.AlignTop
             Layout.bottomMargin: searchField.implicitHeight + Kirigami.Units.smallSpacing
             Layout.fillHeight: true
             Layout.fillWidth: true

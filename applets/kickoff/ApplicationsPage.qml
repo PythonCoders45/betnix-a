@@ -72,14 +72,32 @@ BasePage {
             Loader {
                 id: dropAreaLoader
                 anchors.fill: parent
-                active: sideBarDelegate.index === 0 && !sideBarDelegate.ListView.isCurrentItem
+                active: sideBarDelegate.index === 0 && !!kickoff.dragSource.sourceItem
+
+
                 sourceComponent: DropArea {
-                    onDropped: event => {
-                        let draggedItem = kickoff.dragSource.sourceItem as AbstractKickoffItemDelegate
-                        if (draggedItem && !kickoff.rootModel.favoritesModel.isFavorite(draggedItem.model.favoriteId)) {
-                            kickoff.rootModel.favoritesModel.addFavorite(draggedItem.model.favoriteId, sideBar.model.favoritesModel.count);
+                    // should be  "as AbstractKickoffItemDelegate", but the type system gets confused when changing view style at runtime
+                    readonly property Item draggedItem: kickoff.dragSource.sourceItem
+
+                    function handleDrag(event: DragEvent) : void {
+                        if (draggedItem && !kickoff.rootModel.favoritesModel.isFavorite(draggedItem.model.favoriteId) && ! sideBarDelegate.ListView.isCurrentItem) {
+                            event.accept(Qt.CopyAction)
+                        } else {
+                            event.accept(Qt.IgnoreAction)
                         }
                     }
+
+                    onDropped: event => {
+                        if (draggedItem && !kickoff.rootModel.favoritesModel.isFavorite(draggedItem.model.favoriteId) && ! sideBarDelegate.ListView.isCurrentItem) {
+                            kickoff.rootModel.favoritesModel.addFavorite(draggedItem.model.favoriteId, sideBar.model.favoritesModel.count);
+                            event.accept(Qt.CopyAction)
+                        } else {
+                            event.accept(Qt.IgnoreAction)
+                        }
+                    }
+
+                    onEntered: event => handleDrag(event)
+                    onPositionChanged: event => handleDrag(event)
                 }
             }
         }

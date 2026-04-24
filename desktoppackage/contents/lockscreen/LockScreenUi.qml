@@ -284,6 +284,10 @@ Item {
                     if (capsLockState.locked) {
                         parts.push(i18ndc("plasma_shell_org.kde.plasma.desktop", "@info:status", "Caps Lock is on"));
                     }
+                    if (sessionManagement.slowKeysEnabled) {
+                        parts.push(i18ndc("plasma_shell_org.kde.plasma.desktop", "@info:status", "Slow Keys are enabled"));
+                    }
+
                     if (root.notification) {
                         parts.push(root.notification);
                     }
